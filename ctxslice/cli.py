@@ -20,11 +20,20 @@ from rich.progress import Progress, SpinnerColumn, TextColumn, BarColumn, TaskPr
 from rich.table import Table
 from rich import print as rprint
 
+from ctxslice import __version__
+
 app = typer.Typer(
     name="ctxslice",
     help="Semantic context pre-processor for Cursor. Prune your codebase before the LLM sees it.",
     add_completion=False,
 )
+
+@app.callback()
+def main(version: bool = typer.Option(False, "--version", "-V", is_eager=True)):
+    if version:
+        typer.echo(f"ctxslice {__version__}")
+        raise typer.Exit()
+    
 console = Console()
 
 
