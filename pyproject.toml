@@ -7,6 +7,8 @@ name = "ContextSlice"   # or "contextslice" — PyPI convention is lowercase-hyp
 version = "0.1.0"
 description = "Semantic context pre-processor for Cursor — prune your codebase before the LLM sees it"
 readme = "README.md"
+license = {file = "LICENSE"}
+authors = [{name = "Nishchya Verma(llcortex.ai)", email = "llcortex.ai@gmail.com"}]
 requires-python = ">=3.10"
 dependencies = [
     "typer>=0.12",

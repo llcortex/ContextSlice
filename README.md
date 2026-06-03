@@ -1,5 +1,7 @@
 # ctxslice
 
+![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)
+
 **Semantic context pre-processor for Cursor.**  
 Prune your codebase to only what's relevant before the LLM sees it.
 
