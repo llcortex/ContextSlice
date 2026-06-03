@@ -2,7 +2,7 @@
 
 ![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)
 
-**Semantic context pre-processor for Cursor.**  
+**Semantic context pre-processor your coding agent.**  
 Prune your codebase to only what's relevant before the LLM sees it.
 
 Inspired by MiniMax M3's MSA architecture — sparse attention with pre-filtering.  
