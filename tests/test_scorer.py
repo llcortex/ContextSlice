@@ -87,7 +87,7 @@ def test_pack_prioritizes_active_file_chunks_when_budget_allows(monkeypatch, tmp
 
     packed, _ = Scorer(tmp_path, active_file=active).pack(
         [other_high_score, active_low_score],
-        token_budget=100,
+        token_budget=120,
         active_file=active,
     )
 
