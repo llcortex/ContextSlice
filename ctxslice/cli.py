@@ -28,7 +28,7 @@ app = typer.Typer(
     add_completion=False,
 )
 
-@app.callback()
+@app.callback(invoke_without_command=True)
 def main(version: bool = typer.Option(False, "--version", "-V", is_eager=True)):
     if version:
         typer.echo(f"ctxslice {__version__}")
