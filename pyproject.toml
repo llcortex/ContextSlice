@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ContextSlice"   # or "contextslice" — PyPI convention is lowercase-hyphenated
+version = "0.1.0"
+description = "Semantic context pre-processor for Cursor — prune your codebase before the LLM sees it"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "typer>=0.12",
+    "rich>=13",
+    "tree-sitter==0.21.3",
+    "tree-sitter-languages==1.10.2",
+    "sentence-transformers>=3",
+    "chromadb>=0.5",
+    "gitpython>=3.1",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8",
+]
+
+[project.scripts]
+ctxslice = "ctxslice.cli:app"
+
+[tool.setuptools.packages.find]
+where = ["."]
