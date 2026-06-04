@@ -2,11 +2,20 @@
 
 ![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)
 
-**Semantic context pre-processor your coding agent.**  
+**A semantic context pre-processor that gives coding agents only the code they need.**  
+
 Prune your codebase to only what's relevant before the LLM sees it.
 
 Inspired by MiniMax M3's MSA architecture — sparse attention with pre-filtering.  
 Instead of attending to everything, identify which blocks matter and drop the rest.
+
+ContextSlice is a sparse context compiler for AI coding agents.
+
+- **Before:**
+Your coding agent sees 80 files and guesses what matters.
+
+- **After:**
+ctxslice emits 12 relevant files/chunks under a 40K token budget.
 
 ---
 
@@ -164,3 +173,18 @@ ctxslice/
 ├── renderer.py   # .ctxslice.md output formatter
 └── cli.py        # Typer CLI (run / index / stats / clear)
 ```
+---
+
+## ☕ Support
+
+If you find DOMglyph useful, you can support the project:
+
+👉 https://buymeacoffee.com/nishchya
+
+It helps keep the project alive and growing.
+
+---
+
+## License
+
+MIT — see [LICENSE](./LICENSE).
