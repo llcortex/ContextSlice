@@ -13,9 +13,10 @@
 5. [CLI reference](#cli-reference)
 6. [Using with Cursor](#using-with-cursor)
 7. [Using with Claude](#using-with-claude)
-8. [Using with GitHub Copilot](#using-with-github-copilot)
-9. [Workflow tips](#workflow-tips)
-10. [Troubleshooting](#troubleshooting)
+8. [Using with Claude Desktop MCP](#using-with-claude-desktop-mcp)
+9. [Using with GitHub Copilot](#using-with-github-copilot)
+10. [Workflow tips](#workflow-tips)
+11. [Troubleshooting](#troubleshooting)
 
 ---
 
@@ -91,10 +92,17 @@ This installs the `ctxslice` command globally in your Python environment.
 **Verify the install:**
 
 ```bash
+ctxslice --version
 ctxslice --help
 ```
 
 You should see:
+
+```
+ctxslice 0.2.0
+```
+
+And:
 
 ```
 Usage: ctxslice [OPTIONS] COMMAND [ARGS]...
@@ -285,7 +293,20 @@ The `.ctxslice.md` contains your scored chunks with file paths and line numbers.
 
 ### Setting up .cursorrules for automatic inclusion
 
-If you want Cursor to always read the latest ctxslice context without manually typing `@`, add this to your `.cursorrules` file at the repo root:
+If you want Cursor Agent to run ctxslice before tasks, copy the included rules file into the repo you are working on:
+
+```bash
+cp /path/to/ContextSlice/.cursorrules /path/to/your-project/.cursorrules
+```
+
+The included `.cursorrules` tells the agent to:
+
+1. Run `ctxslice run "<task>"` before touching code
+2. Read `.ctxslice.md`
+3. Treat HIGH RELEVANCE chunks as the primary working surface
+4. Avoid unrelated files unless it hits a concrete blocker
+
+If you prefer a shorter manual rule, add this to your project `.cursorrules`:
 
 ```
 When starting any task, first read @.ctxslice.md for pre-filtered context
@@ -420,6 +441,228 @@ Claude's context window is large, but keep the output focused:
 | Claude API (Opus/Sonnet) | 60000–100000 |
 
 Smaller is better — more focused output means less noise in Claude's context.
+
+---
+
+## Using with Claude Desktop MCP
+
+ContextSlice includes an MCP server so Claude Desktop can run ctxslice automatically instead of asking you to generate and upload `.ctxslice.md` by hand.
+
+Use this when you want Claude to perform the context pre-step itself:
+
+1. Claude receives your coding task
+2. Claude calls `ctxslice_run`
+3. The MCP server runs `ctxslice run` locally
+4. The server reads `.ctxslice.md`
+5. Claude receives the filtered context as tool output and works from it
+
+No repository contents leave your machine through ContextSlice itself. The MCP server shells out to your local `ctxslice` command and returns the generated context to Claude Desktop.
+
+### MCP tools
+
+The server exposes three tools:
+
+| Tool | Purpose |
+|---|---|
+| `ctxslice_run` | Runs the main pipeline for a task and returns `.ctxslice.md` content |
+| `ctxslice_index` | Pre-builds or updates the index for a repo |
+| `ctxslice_stats` | Shows index health and chunk count |
+
+`ctxslice_run` is the important one. It should be the first tool Claude calls before answering or editing code for a task.
+
+### Setup
+
+**Step 1 — Confirm ctxslice works in your terminal**
+
+From any directory:
+
+```bash
+ctxslice --version
+ctxslice --help
+```
+
+If those commands fail, install ContextSlice first:
+
+```bash
+cd /path/to/ContextSlice
+pip install -e .
+```
+
+**Step 2 — Find your Claude Desktop config file**
+
+Common locations:
+
+```
+macOS:   ~/Library/Application Support/Claude/claude_desktop_config.json
+Windows: %APPDATA%\Claude\claude_desktop_config.json
+Linux:   ~/.config/Claude/claude_desktop_config.json
+```
+
+Create the file if it does not exist.
+
+**Step 3 — Add the ContextSlice MCP server**
+
+Use an absolute path to `mcp/server.py`:
+
+```json
+{
+  "mcpServers": {
+    "contextslice": {
+      "command": "python",
+      "args": ["/absolute/path/to/ContextSlice/mcp/server.py"],
+      "env": {}
+    }
+  }
+}
+```
+
+Example on macOS:
+
+```json
+{
+  "mcpServers": {
+    "contextslice": {
+      "command": "python",
+      "args": ["/Users/nishchay/Documents/ContextSlice/mcp/server.py"],
+      "env": {}
+    }
+  }
+}
+```
+
+If your `ctxslice` command is installed inside a virtual environment, use that environment's Python executable:
+
+```json
+{
+  "mcpServers": {
+    "contextslice": {
+      "command": "/absolute/path/to/ContextSlice/.venv/bin/python",
+      "args": ["/absolute/path/to/ContextSlice/mcp/server.py"],
+      "env": {
+        "PATH": "/absolute/path/to/ContextSlice/.venv/bin:/usr/local/bin:/usr/bin:/bin"
+      }
+    }
+  }
+}
+```
+
+**Step 4 — Restart Claude Desktop**
+
+Quit Claude Desktop fully and reopen it. The `contextslice` tools should be available in Claude's tool list.
+
+### First MCP run
+
+Start a Claude Desktop conversation and give it the repo path plus the task:
+
+```text
+I'm working in /Users/me/projects/my-app.
+Use ContextSlice first, then add server-side pagination to src/api/UsersController.java.
+```
+
+Claude should call `ctxslice_run` with arguments similar to:
+
+```json
+{
+  "task": "add server-side pagination to src/api/UsersController.java",
+  "repo": "/Users/me/projects/my-app",
+  "file": "src/api/UsersController.java",
+  "tokens": 40000
+}
+```
+
+The tool returns:
+
+- `context` — full `.ctxslice.md` content
+- `output_file` — path to the generated file
+- `cli_output` — terminal output from ctxslice
+- `instruction` — guidance telling Claude how to use HIGH / MEDIUM / DEPENDENCY SURFACE
+
+### Prompt template for Claude MCP
+
+Use a prompt like this:
+
+```text
+I'm working in /absolute/path/to/my-repo.
+
+Use the ContextSlice MCP tool before doing any code work.
+
+Task:
+<describe the exact bug or feature>
+
+Instructions:
+- Call ctxslice_run first.
+- Use the returned HIGH RELEVANCE chunks as the primary context.
+- Use MEDIUM RELEVANCE only for related behavior.
+- Use DEPENDENCY SURFACE for types, interfaces, imports, and contracts.
+- Do not scan the entire repository unless the ContextSlice output clearly points to a missing file.
+- Make the smallest correct change.
+- Add or update focused tests.
+- Run the relevant checks before finishing.
+```
+
+Example:
+
+```text
+I'm working in /Users/nishchay/Desktop/Workspace/Manasvi.
+
+Use the ContextSlice MCP tool before doing any code work.
+
+Task:
+Debug why Telegram messages are accepted but no orchestration session is created.
+
+Instructions:
+- Start from the ingress to policy to orchestrator path surfaced by ContextSlice.
+- Fix the failing handoff with the smallest change.
+- Add a focused regression test.
+- Run the relevant test command before summarizing.
+```
+
+### Tool parameters
+
+`ctxslice_run` accepts:
+
+| Parameter | Required | Description |
+|---|---:|---|
+| `task` | Yes | Natural language task description |
+| `repo` | No | Absolute repo root. Use this whenever Claude is not already running inside your project |
+| `file` | No | Active or most relevant file, relative to repo root or absolute |
+| `tokens` | No | Output token budget. Defaults to `40000` |
+
+`ctxslice_index` accepts:
+
+| Parameter | Required | Description |
+|---|---:|---|
+| `repo` | No | Absolute repo root |
+| `force` | No | `true` wipes and rebuilds the index |
+
+`ctxslice_stats` accepts:
+
+| Parameter | Required | Description |
+|---|---:|---|
+| `repo` | No | Absolute repo root |
+
+### When to use MCP vs manual upload
+
+Use MCP when:
+
+- You use Claude Desktop
+- You want Claude to run the context pre-step automatically
+- You often switch tasks and do not want to upload `.ctxslice.md` every time
+- You want a repeatable agent workflow
+
+Use manual upload when:
+
+- You use Claude in a browser without MCP tools
+- You want to inspect `.ctxslice.md` yourself before sharing it
+- You are sending context to a tool that cannot call MCP
+
+### MCP safety notes
+
+- The MCP server runs local shell commands using `ctxslice`.
+- It reads `.ctxslice.md` from the repo root after generation.
+- It does not edit files by itself.
+- It does not send data anywhere except through Claude's normal tool-output channel.
+- Claude may still choose to read or edit files after receiving context, depending on your prompt and tool permissions.
 
 ---
 
@@ -602,8 +845,8 @@ The package isn't installed, or your Python environment's bin path isn't in `$PA
 # Check where pip installed it
 pip show ctxslice
 
-# Or run directly
-python -m ctxslice run "..."
+# Or run through the installed script
+ctxslice run "..."
 ```
 
 If you're using a virtual environment, make sure it's activated:
@@ -703,3 +946,61 @@ ctxslice index
 ```
 
 This wipes and rebuilds cleanly.
+
+---
+
+### Claude Desktop does not show the ContextSlice tools
+
+Check the MCP config path and JSON syntax first. A malformed JSON file can prevent Claude from loading tools.
+
+Things to verify:
+
+1. The config file is in the right location for your operating system.
+2. The `args` path points to the real `mcp/server.py`.
+3. The `command` Python can import and run ContextSlice.
+4. Claude Desktop was fully restarted after editing the config.
+
+Run this manually to check the server path:
+
+```bash
+python /absolute/path/to/ContextSlice/mcp/server.py
+```
+
+The command will wait for MCP JSON-RPC input on stdin. Press `Ctrl+C` to exit. If it immediately crashes, fix that error before reopening Claude.
+
+---
+
+### MCP tool returns `ctxslice exited with code ...`
+
+This means Claude called the MCP server successfully, but the local `ctxslice run` command failed.
+
+Common causes:
+
+- `ctxslice` is not installed in the Python environment used by Claude Desktop
+- `repo` points to the wrong directory
+- `file` is outside the repo root
+- the embedding model download failed
+- the index is empty or corrupted
+
+Debug from a terminal using the same repo:
+
+```bash
+cd /path/to/your-repo
+ctxslice run "same task Claude used" --file path/to/file --verbose
+```
+
+If that works in your terminal but fails in Claude Desktop, configure the MCP server to use the same virtual environment Python and `PATH`.
+
+---
+
+### MCP generated context but Claude still reads too many files
+
+Use a stricter prompt:
+
+```text
+Use ContextSlice first. After ctxslice_run returns, do not read files outside
+the returned context unless you hit a concrete blocker. If you need another
+file, explain why before reading it.
+```
+
+Also pass a more specific `task` and `file` so ContextSlice can produce a tighter context slice.
