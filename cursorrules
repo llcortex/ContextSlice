@@ -1,0 +1,45 @@
+# ContextSlice — Mandatory Pre-Step
+# ─────────────────────────────────
+# Before touching ANY code, you MUST run ctxslice and load the output.
+# No exceptions. This is not optional.
+
+## Step 1 — Run ctxslice
+
+When the user gives you a task, your FIRST action is always:
+
+```
+run_terminal_command: ctxslice run "<task description>" --file <most relevant file if identifiable>
+```
+
+Rules for the command:
+- Use the user's exact task description as the TASK argument (quoted)
+- If the user mentions a specific file, pass it as --file
+- If no file is mentioned, omit --file (semantic signal alone is enough)
+- Always run from the repo root
+- Do NOT skip this step even if you think you already know the relevant files
+
+## Step 2 — Read the output
+
+After the command completes, ALWAYS read .ctxslice.md:
+
+```
+read_file: .ctxslice.md
+```
+
+## Step 3 — Work only within the context
+
+- Treat HIGH RELEVANCE chunks as your primary working surface
+- Treat MEDIUM RELEVANCE chunks as supporting context
+- Treat DEPENDENCY SURFACE as type/interface reference only
+- Do NOT read or edit files outside what .ctxslice.md references unless you hit a concrete blocker and explain why
+
+## Step 4 — Proceed with the task
+
+Now execute the user's task using only the context from .ctxslice.md.
+
+---
+
+# General rules
+- Never summarise .ctxslice.md back to the user — just use it silently
+- If ctxslice is not installed, tell the user: "ctxslice not found. Run: pip install -e /path/to/ContextSlice"
+- Re-run ctxslice if the task changes significantly mid-session

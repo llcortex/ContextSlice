@@ -1,0 +1,23 @@
+{
+  "_readme": "Merge this into: ~/Library/Application Support/Claude/claude_desktop_config.json (macOS) or %APPDATA%\\Claude\\claude_desktop_config.json (Windows)",
+  "_setup": [
+    "Step 1: Replace VENV_PYTHON_PATH with your Python path.",
+    "        If using a venv: /path/to/ContextSlice/.venv/bin/python",
+    "        If using system Python: run 'which python3' in terminal and paste the result.",
+    "Step 2: Replace CONTEXTSLICE_PATH with the absolute path to your ContextSlice folder.",
+    "        Example (macOS): /Users/yourname/projects/ContextSlice",
+    "        Example (Windows): C:\\Users\\yourname\\projects\\ContextSlice",
+    "Step 3: Merge the mcpServers block into your existing claude_desktop_config.json.",
+    "        If the file doesn't exist yet, use this entire file as-is (remove _readme and _setup keys).",
+    "Step 4: Restart Claude Desktop."
+  ],
+  "mcpServers": {
+    "contextslice": {
+      "command": "VENV_PYTHON_PATH",
+      "args": [
+        "CONTEXTSLICE_PATH/mcp/server.py"
+      ],
+      "env": {}
+    }
+  }
+}
