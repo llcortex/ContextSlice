@@ -96,6 +96,8 @@ ctxslice clear
 
 > **Full documentation** — installation, step-by-step usage with Cursor, Claude, and GitHub Copilot, CLI reference, and troubleshooting: [ContextSlice-UserDocumentation.md](./docs/ContextSlice-UserDocumentation.md)
 
+> **Release notes** — see [RELEASE_NOTES.md](./RELEASE_NOTES.md) for changes by version.
+
 ---
 
 ## Using the output in Cursor
@@ -177,7 +179,7 @@ ctxslice/
 
 ## ☕ Support
 
-If you find DOMglyph useful, you can support the project:
+If you find ContextSlice useful, you can support the project:
 
 👉 https://buymeacoffee.com/nishchya
 

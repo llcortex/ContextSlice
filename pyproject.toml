@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ContextSlice"   # or "contextslice" — PyPI convention is lowercase-hyphenated
-version = "0.1.0"
+version = "0.2.0"
 description = "Semantic context pre-processor for Cursor — prune your codebase before the LLM sees it"
 readme = "README.md"
 license = {file = "LICENSE"}

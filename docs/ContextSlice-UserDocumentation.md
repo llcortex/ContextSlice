@@ -70,7 +70,7 @@ Files with other extensions are not skipped — they fall back to whole-file chu
 ### Step 1 — Clone or copy the ContextSlice project
 
 ```bash
-git clone https://github.com/your-org/ContextSlice.git
+git clone https://github.com/llcortex/ContextSlice.git
 cd ContextSlice
 ```
 
